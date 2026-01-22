@@ -17,4 +17,8 @@ public class Product {
     private String name;
     private String description;
     private double price;
+    
+    // Yeni eklenen alanlar
+    private int stockQuantity; 
+    private String category;
 }
