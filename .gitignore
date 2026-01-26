@@ -33,3 +33,25 @@ build/
 .vscode/
 
 .DS_Store
+
+### macOS ###
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+._*
+
+### Java & Maven Specific ###
+*.class
+*.log
+*.ctxt
+*.jar
+*.war
+*.ear
+*.zip
+*.tar.gz
+*.rar
+
+### Crash logs ###
+hs_err_pid*
+replay_pid*
