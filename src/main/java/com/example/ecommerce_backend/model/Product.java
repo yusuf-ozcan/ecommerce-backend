@@ -4,8 +4,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -16,7 +19,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder // Test verisi oluştururken büyük kolaylık sağlar
+@Builder
 public class Product {
 
     @Id
@@ -34,6 +37,8 @@ public class Product {
     @Min(value = 0, message = "Stok miktarı negatif olamaz")
     private int stockQuantity;
 
-    @NotBlank(message = "Kategori alanı boş olamaz")
-    private String category;
+    @ManyToOne
+    @JoinColumn(name = "category_id", nullable = false)
+    @NotNull(message = "Kategori boş olamaz")
+    private Category category;
 }
