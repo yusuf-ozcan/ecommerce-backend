@@ -18,19 +18,31 @@ public class ProductService {
         this.productRepository = productRepository;
     }
 
-    // Ürünleri sayfalama ile getirir ve her birini DTO'ya dönüştürür
     public Page<ProductDTO> getAllProducts(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findAll(pageable).map(this::convertToDTO);
     }
 
-    // Yeni ürün kaydeder ve kaydedilen ürünü DTO olarak döner
-    public ProductDTO saveProduct(Product product) {
+    // Controller'daki createProduct hatasını çözen metod
+    public ProductDTO saveProduct(ProductDTO productDTO) {
+        Product product = new Product();
+        product.setName(productDTO.getName());
+        product.setDescription(productDTO.getDescription());
+        product.setPrice(productDTO.getPrice());
+        product.setImageUrl(productDTO.getImageUrl());
+        // Modelindeki diğer alanları (stockQuantity vb.) buraya ekleyebilirsin
+        
         Product savedProduct = productRepository.save(product);
         return convertToDTO(savedProduct);
     }
 
-    // Entity -> DTO Dönüştürücü (Mapping)
+    // Controller'daki search hatasını çözen metod
+    public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return productRepository.findByNameContainingIgnoreCase(name, pageable)
+                .map(this::convertToDTO);
+    }
+
     private ProductDTO convertToDTO(Product product) {
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
@@ -39,11 +51,9 @@ public class ProductService {
         dto.setPrice(product.getPrice());
         dto.setImageUrl(product.getImageUrl());
         
-        // Eğer ürünün bir kategorisi varsa sadece ID'sini set ediyoruz
         if (product.getCategory() != null) {
             dto.setCategoryId(product.getCategory().getId());
         }
-        
         return dto;
     }
 }
