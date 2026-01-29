@@ -37,6 +37,9 @@ public class Product {
     @Min(value = 0, message = "Stok miktarı negatif olamaz")
     private int stockQuantity;
 
+    // Hatanın sebebi olan eksik alan:
+    private String imageUrl; 
+
     @ManyToOne
     @JoinColumn(name = "category_id", nullable = false)
     @NotNull(message = "Kategori boş olamaz")

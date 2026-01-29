@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.ecommerce_backend.dto.ProductDTO;
 import com.example.ecommerce_backend.model.Product;
 import com.example.ecommerce_backend.service.ProductService;
 
@@ -21,16 +22,18 @@ public class ProductController {
         this.productService = productService;
     }
 
+    // Dönüş tipi Page<ProductDTO> olarak güncellendi
     @GetMapping
-    public Page<Product> getAllProducts(
+    public Page<ProductDTO> getAllProducts(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size
     ) {
         return productService.getAllProducts(page, size);
     }
 
+    // Dönüş tipi ProductDTO olarak güncellendi
     @PostMapping
-    public Product createProduct(@RequestBody Product product) {
+    public ProductDTO createProduct(@RequestBody Product product) {
         return productService.saveProduct(product);
     }
 }
