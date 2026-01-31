@@ -26,22 +26,21 @@ public class Product {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "Ürün adı boş olamaz")
+    @NotBlank(message = "Product name cannot be blank")
     private String name;
 
     private String description;
 
-    @Positive(message = "Fiyat sıfırdan büyük olmalıdır")
+    @Positive(message = "Price must be greater than zero")
     private double price;
 
-    @Min(value = 0, message = "Stok miktarı negatif olamaz")
-    private int stockQuantity;
+    @Min(value = 0, message = "Stock cannot be negative")
+    private int stock; // Renamed from stockQuantity to match Service logic
 
-    // Hatanın sebebi olan eksik alan:
     private String imageUrl; 
 
     @ManyToOne
     @JoinColumn(name = "category_id", nullable = false)
-    @NotNull(message = "Kategori boş olamaz")
+    @NotNull(message = "Category cannot be null")
     private Category category;
 }
