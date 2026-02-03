@@ -38,7 +38,7 @@ public class ProductService {
         product.setPrice(productDTO.getPrice());
         product.setImageUrl(productDTO.getImageUrl());
         
-        // This will no longer throw an error once Product.java is updated
+        // Stock mapping
         product.setStock(productDTO.getStock()); 
         
         Product savedProduct = productRepository.save(product);
@@ -51,6 +51,15 @@ public class ProductService {
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findByNameContainingIgnoreCase(name, pageable)
+                .map(this::convertToDTO);
+    }
+
+    /**
+     * Retrieves products by category ID with pagination
+     */
+    public Page<ProductDTO> getProductsByCategory(Long categoryId, int page, int size) {
+        Pageable pageable = PageRequest.of(page, size);
+        return productRepository.findByCategoryId(categoryId, pageable)
                 .map(this::convertToDTO);
     }
 
