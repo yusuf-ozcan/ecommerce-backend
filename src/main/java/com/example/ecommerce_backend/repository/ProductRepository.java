@@ -9,7 +9,7 @@ import com.example.ecommerce_backend.model.Product;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
-    
-    // Ürün ismine göre (büyük/küçük harf duyarsız) arama yapma ve sayfalama
     Page<Product> findByNameContainingIgnoreCase(String name, Pageable pageable);
+    
+    Page<Product> findByCategoryId(Long categoryId, Pageable pageable);
 }
