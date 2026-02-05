@@ -32,7 +32,9 @@ public class ProductController {
 
     @PostMapping
     public ResponseEntity<ProductDTO> createProduct(@RequestBody ProductDTO productDTO) {
-        return ResponseEntity.ok(productService.saveProduct(productDTO));
+        // Yeni ürün oluşturma mantığı eklendi
+        ProductDTO savedProduct = productService.saveProduct(productDTO);
+        return ResponseEntity.status(201).body(savedProduct);
     }
 
     @GetMapping("/search")
