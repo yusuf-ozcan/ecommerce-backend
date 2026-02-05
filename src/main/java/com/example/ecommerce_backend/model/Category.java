@@ -35,6 +35,9 @@ public class Category {
     @Column(nullable = false, unique = true)
     private String name;
 
+    // Service katmanındaki getDescription() hatasını bu alan çözecek
+    private String description;
+
     @OneToMany(mappedBy = "category", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @ToString.Exclude // Sonsuz döngüyü önler
     @EqualsAndHashCode.Exclude // Sonsuz döngüyü önler
