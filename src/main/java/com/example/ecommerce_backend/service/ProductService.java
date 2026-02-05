@@ -7,65 +7,58 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.ecommerce_backend.dto.ProductDTO;
+import com.example.ecommerce_backend.model.Category;
 import com.example.ecommerce_backend.model.Product;
+import com.example.ecommerce_backend.repository.CategoryRepository;
 import com.example.ecommerce_backend.repository.ProductRepository;
 
 @Service
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
         this.productRepository = productRepository;
+        this.categoryRepository = categoryRepository;
     }
 
-    /**
-     * Retrieves all products with pagination support
-     */
     public Page<ProductDTO> getAllProducts(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findAll(pageable).map(this::convertToDTO);
     }
 
-    /**
-     * Saves a new product or updates existing one including stock mapping
-     */
     @Transactional
     public ProductDTO saveProduct(ProductDTO productDTO) {
-        Product product = new Product();
-        product.setName(productDTO.getName());
-        product.setDescription(productDTO.getDescription());
-        product.setPrice(productDTO.getPrice());
-        product.setImageUrl(productDTO.getImageUrl());
-        
-        // Stock mapping
-        product.setStock(productDTO.getStock()); 
+        // Kategori kontrolü ekledik, aksi halde veritabanı hatası alırdın
+        Category category = categoryRepository.findById(productDTO.getCategoryId())
+            .orElseThrow(() -> new RuntimeException("Category not found with id: " + productDTO.getCategoryId()));
+
+        Product product = Product.builder()
+                .name(productDTO.getName())
+                .description(productDTO.getDescription())
+                .price(productDTO.getPrice())
+                .imageUrl(productDTO.getImageUrl())
+                .stock(productDTO.getStock())
+                .category(category)
+                .build();
         
         Product savedProduct = productRepository.save(product);
         return convertToDTO(savedProduct);
     }
 
-    /**
-     * Searches products by name (case-insensitive)
-     */
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findByNameContainingIgnoreCase(name, pageable)
                 .map(this::convertToDTO);
     }
 
-    /**
-     * Retrieves products by category ID with pagination
-     */
     public Page<ProductDTO> getProductsByCategory(Long categoryId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findByCategoryId(categoryId, pageable)
                 .map(this::convertToDTO);
     }
 
-    /**
-     * Logic for updating stock after an order is placed
-     */
     @Transactional
     public void updateStock(Long productId, Integer quantity) {
         Product product = productRepository.findById(productId)
@@ -79,9 +72,6 @@ public class ProductService {
         productRepository.save(product);
     }
 
-    /**
-     * Converts Entity to DTO for API output
-     */
     private ProductDTO convertToDTO(Product product) {
         ProductDTO dto = new ProductDTO();
         dto.setId(product.getId());
@@ -89,8 +79,6 @@ public class ProductService {
         dto.setDescription(product.getDescription());
         dto.setPrice(product.getPrice());
         dto.setImageUrl(product.getImageUrl());
-        
-        // Mapping the database value to the DTO
         dto.setStock(product.getStock()); 
         
         if (product.getCategory() != null) {
