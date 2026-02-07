@@ -1,5 +1,7 @@
 package com.example.ecommerce_backend.service;
 
+import java.math.BigDecimal;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -11,7 +13,7 @@ import com.example.ecommerce_backend.exception.ResourceNotFoundException;
 import com.example.ecommerce_backend.model.Category;
 import com.example.ecommerce_backend.model.Product;
 import com.example.ecommerce_backend.repository.CategoryRepository;
-import com.example.ecommerce_backend.repository.ProductRepository; // Özel hata sınıfın
+import com.example.ecommerce_backend.repository.ProductRepository;
 
 @Service
 public class ProductService {
@@ -19,36 +21,41 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
 
-    public ProductService(ProductRepository productRepository, CategoryRepository categoryRepository) {
+    public ProductService(ProductRepository productRepository,
+                          CategoryRepository categoryRepository) {
         this.productRepository = productRepository;
         this.categoryRepository = categoryRepository;
     }
 
     public Page<ProductDTO> getAllProducts(int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return productRepository.findAll(pageable).map(this::convertToDTO);
+        return productRepository.findAll(pageable)
+                .map(this::convertToDTO);
     }
 
     public ProductDTO getProductById(Long id) {
         Product product = productRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Product not found with id: " + id));
         return convertToDTO(product);
     }
 
     @Transactional
     public ProductDTO saveProduct(ProductDTO productDTO) {
         Category category = categoryRepository.findById(productDTO.getCategoryId())
-            .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found with id: " + productDTO.getCategoryId()));
 
         Product product = Product.builder()
                 .name(productDTO.getName())
                 .description(productDTO.getDescription())
-                .price(productDTO.getPrice())
-                .imageUrl(productDTO.getImageUrl())
+                .price(productDTO.getPrice()) // BigDecimal
                 .stock(productDTO.getStock())
+                .imageUrl(productDTO.getImageUrl())
                 .category(category)
                 .build();
-        
+
         Product savedProduct = productRepository.save(product);
         return convertToDTO(savedProduct);
     }
@@ -56,19 +63,23 @@ public class ProductService {
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
         Product existingProduct = productRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException("Product not found with id: " + id));
 
         Category category = categoryRepository.findById(productDTO.getCategoryId())
-            .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Category not found with id: " + productDTO.getCategoryId()));
 
         existingProduct.setName(productDTO.getName());
         existingProduct.setDescription(productDTO.getDescription());
-        existingProduct.setPrice(productDTO.getPrice());
+        existingProduct.setPrice(productDTO.getPrice()); // BigDecimal
         existingProduct.setStock(productDTO.getStock());
         existingProduct.setImageUrl(productDTO.getImageUrl());
         existingProduct.setCategory(category);
 
-        return convertToDTO(productRepository.save(existingProduct));
+        return convertToDTO(existingProduct);
+        // save() gerekmez → dirty checking
     }
 
     @Transactional
@@ -81,27 +92,32 @@ public class ProductService {
 
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return productRepository.findByNameContainingIgnoreCase(name, pageable)
+        return productRepository
+                .findByNameContainingIgnoreCase(name, pageable)
                 .map(this::convertToDTO);
     }
 
     public Page<ProductDTO> getProductsByCategory(Long categoryId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return productRepository.findByCategoryId(categoryId, pageable)
+        return productRepository
+                .findByCategoryId(categoryId, pageable)
                 .map(this::convertToDTO);
     }
 
     @Transactional
     public void updateStock(Long productId, Integer quantity) {
         Product product = productRepository.findById(productId)
-            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
-        
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Product not found with id: " + productId));
+
         if (product.getStock() < quantity) {
-            throw new RuntimeException("Insufficient stock for product: " + product.getName());
+            throw new IllegalStateException(
+                    "Insufficient stock for product: " + product.getName());
         }
-        
+
         product.setStock(product.getStock() - quantity);
-        productRepository.save(product);
+        // save() gerekmez
     }
 
     private ProductDTO convertToDTO(Product product) {
@@ -109,13 +125,14 @@ public class ProductService {
         dto.setId(product.getId());
         dto.setName(product.getName());
         dto.setDescription(product.getDescription());
-        dto.setPrice(product.getPrice());
+        dto.setPrice(product.getPrice()); // BigDecimal
+        dto.setStock(product.getStock());
         dto.setImageUrl(product.getImageUrl());
-        dto.setStock(product.getStock()); 
-        
+
         if (product.getCategory() != null) {
             dto.setCategoryId(product.getCategory().getId());
         }
+
         return dto;
     }
 }
