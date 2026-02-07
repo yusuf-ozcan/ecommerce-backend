@@ -45,25 +45,22 @@ public class ProductService {
 
     @Transactional
     public ProductDTO saveProduct(ProductDTO productDTO) {
-
         log.info("Ürün kaydediliyor: {}", productDTO.getName());
 
         Category category = categoryRepository.findById(productDTO.getCategoryId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Category not found with id: " + productDTO.getCategoryId()));
+                        new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
 
         Product product = Product.builder()
                 .name(productDTO.getName())
                 .description(productDTO.getDescription())
-                .price(productDTO.getPrice()) // BigDecimal
+                .price(productDTO.getPrice())
                 .stock(productDTO.getStock())
                 .imageUrl(productDTO.getImageUrl())
                 .category(category)
                 .build();
 
         Product savedProduct = productRepository.save(product);
-
         log.info("Ürün başarıyla kaydedildi. ID: {}", savedProduct.getId());
 
         return convertToDTO(savedProduct);
@@ -71,7 +68,6 @@ public class ProductService {
 
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
-
         log.info("Ürün güncelleniyor. ID: {}", id);
 
         Product existingProduct = productRepository.findById(id)
@@ -80,8 +76,7 @@ public class ProductService {
 
         Category category = categoryRepository.findById(productDTO.getCategoryId())
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Category not found with id: " + productDTO.getCategoryId()));
+                        new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
 
         existingProduct.setName(productDTO.getName());
         existingProduct.setDescription(productDTO.getDescription());
@@ -90,14 +85,13 @@ public class ProductService {
         existingProduct.setImageUrl(productDTO.getImageUrl());
         existingProduct.setCategory(category);
 
+        // Transactional olduğu için save() demene gerek yok ancak netlik için kalabilir
         return convertToDTO(existingProduct);
     }
 
     @Transactional
     public void deleteProduct(Long id) {
-
         log.warn("Ürün siliniyor. ID: {}", id);
-
         if (!productRepository.existsById(id)) {
             throw new ResourceNotFoundException("Product not found with id: " + id);
         }
@@ -120,18 +114,15 @@ public class ProductService {
 
     @Transactional
     public void updateStock(Long productId, Integer quantity) {
-
-        log.info("Stok güncelleniyor. ProductId: {}, Quantity: {}", productId, quantity);
+        log.info("Stok güncelleniyor. ProductId: {}, Azaltılacak miktar: {}", productId, quantity);
 
         Product product = productRepository.findById(productId)
                 .orElseThrow(() ->
-                        new ResourceNotFoundException(
-                                "Product not found with id: " + productId));
+                        new ResourceNotFoundException("Product not found with id: " + productId));
 
         if (product.getStock() < quantity) {
-            log.error("Yetersiz stok! ProductId: {}, Mevcut: {}, İstenen: {}",
-                    productId, product.getStock(), quantity);
-            throw new IllegalStateException("Insufficient stock");
+            log.error("Yetersiz stok! ProductId: {}, Mevcut: {}, İstenen: {}", productId, product.getStock(), quantity);
+            throw new IllegalStateException("Insufficient stock for product ID: " + productId);
         }
 
         product.setStock(product.getStock() - quantity);
@@ -148,6 +139,7 @@ public class ProductService {
 
         if (product.getCategory() != null) {
             dto.setCategoryId(product.getCategory().getId());
+            dto.setCategoryName(product.getCategory().getName()); // Burayı DTO'ya eklemiştik, artık dolduruyoruz.
         }
 
         return dto;
