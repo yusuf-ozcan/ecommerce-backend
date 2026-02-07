@@ -1,5 +1,7 @@
 package com.example.ecommerce_backend.model;
 
+import java.math.BigDecimal;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
@@ -16,10 +18,10 @@ import jakarta.validation.constraints.Positive;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.NoArgsConstructor; // BigDecimal import edildi
 
 @Entity
-@Table(name = "products") // Tablo adını garantiye aldık
+@Table(name = "products")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -34,20 +36,22 @@ public class Product {
     @Column(nullable = false)
     private String name;
 
-    @Column(columnDefinition = "TEXT") // Uzun açıklamalar için
+    @Column(columnDefinition = "TEXT")
     private String description;
 
+    @NotNull(message = "Price cannot be null")
     @Positive(message = "Price must be greater than zero")
     @Column(nullable = false, precision = 10, scale = 2)
-    private double price;
+    private BigDecimal price; // double'dan BigDecimal'a güncellendi
 
+    @NotNull(message = "Stock cannot be null")
     @Min(value = 0, message = "Stock cannot be negative")
     @Column(nullable = false)
-    private int stock;
+    private Integer stock; // int'ten Integer'a (Wrapper class) güncellendi
 
     private String imageUrl; 
 
-    @ManyToOne(fetch = FetchType.LAZY) // Performans için LAZY yükleme
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     @NotNull(message = "Category cannot be null")
     private Category category;
