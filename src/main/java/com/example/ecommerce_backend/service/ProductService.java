@@ -7,10 +7,11 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.example.ecommerce_backend.dto.ProductDTO;
+import com.example.ecommerce_backend.exception.ResourceNotFoundException;
 import com.example.ecommerce_backend.model.Category;
 import com.example.ecommerce_backend.model.Product;
 import com.example.ecommerce_backend.repository.CategoryRepository;
-import com.example.ecommerce_backend.repository.ProductRepository;
+import com.example.ecommerce_backend.repository.ProductRepository; // Özel hata sınıfın
 
 @Service
 public class ProductService {
@@ -28,11 +29,16 @@ public class ProductService {
         return productRepository.findAll(pageable).map(this::convertToDTO);
     }
 
+    public ProductDTO getProductById(Long id) {
+        Product product = productRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        return convertToDTO(product);
+    }
+
     @Transactional
     public ProductDTO saveProduct(ProductDTO productDTO) {
-        // Kategori kontrolü ekledik, aksi halde veritabanı hatası alırdın
         Category category = categoryRepository.findById(productDTO.getCategoryId())
-            .orElseThrow(() -> new RuntimeException("Category not found with id: " + productDTO.getCategoryId()));
+            .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
 
         Product product = Product.builder()
                 .name(productDTO.getName())
@@ -45,6 +51,32 @@ public class ProductService {
         
         Product savedProduct = productRepository.save(product);
         return convertToDTO(savedProduct);
+    }
+
+    @Transactional
+    public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
+        Product existingProduct = productRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+
+        Category category = categoryRepository.findById(productDTO.getCategoryId())
+            .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+
+        existingProduct.setName(productDTO.getName());
+        existingProduct.setDescription(productDTO.getDescription());
+        existingProduct.setPrice(productDTO.getPrice());
+        existingProduct.setStock(productDTO.getStock());
+        existingProduct.setImageUrl(productDTO.getImageUrl());
+        existingProduct.setCategory(category);
+
+        return convertToDTO(productRepository.save(existingProduct));
+    }
+
+    @Transactional
+    public void deleteProduct(Long id) {
+        if (!productRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Product not found with id: " + id);
+        }
+        productRepository.deleteById(id);
     }
 
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
@@ -62,7 +94,7 @@ public class ProductService {
     @Transactional
     public void updateStock(Long productId, Integer quantity) {
         Product product = productRepository.findById(productId)
-            .orElseThrow(() -> new RuntimeException("Product not found with id: " + productId));
+            .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
         
         if (product.getStock() < quantity) {
             throw new RuntimeException("Insufficient stock for product: " + product.getName());
