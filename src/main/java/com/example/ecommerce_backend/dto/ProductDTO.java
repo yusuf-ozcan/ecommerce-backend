@@ -1,7 +1,7 @@
 package com.example.ecommerce_backend.dto;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime; // Import eklendi
+import java.time.LocalDateTime;
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -41,7 +41,6 @@ public class ProductDTO {
     @Min(value = 0, message = "Stok miktarı negatif olamaz")
     private Integer stock;
 
-    // --- Son Dokunuşlar: Yeni alanlar eklendi ---
     private boolean deleted; 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;

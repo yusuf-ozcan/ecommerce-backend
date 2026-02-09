@@ -1,9 +1,5 @@
 package com.example.ecommerce_backend.service;
 
-import java.math.BigDecimal;
-
-import lombok.extern.slf4j.Slf4j;
-
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -16,6 +12,8 @@ import com.example.ecommerce_backend.model.Category;
 import com.example.ecommerce_backend.model.Product;
 import com.example.ecommerce_backend.repository.CategoryRepository;
 import com.example.ecommerce_backend.repository.ProductRepository;
+
+import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 @Service
@@ -58,25 +56,20 @@ public class ProductService {
                 .stock(productDTO.getStock())
                 .imageUrl(productDTO.getImageUrl())
                 .category(category)
+                .deleted(false)
                 .build();
 
         Product savedProduct = productRepository.save(product);
-        log.info("Ürün başarıyla kaydedildi. ID: {}", savedProduct.getId());
-
         return convertToDTO(savedProduct);
     }
 
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
-        log.info("Ürün güncelleniyor. ID: {}", id);
-
         Product existingProduct = productRepository.findById(id)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Product not found with id: " + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
 
         Category category = categoryRepository.findById(productDTO.getCategoryId())
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
 
         existingProduct.setName(productDTO.getName());
         existingProduct.setDescription(productDTO.getDescription());
@@ -84,64 +77,45 @@ public class ProductService {
         existingProduct.setStock(productDTO.getStock());
         existingProduct.setImageUrl(productDTO.getImageUrl());
         existingProduct.setCategory(category);
+        existingProduct.setDeleted(productDTO.isDeleted());
 
-        // Transactional olduğu için save() demene gerek yok ancak netlik için kalabilir
         return convertToDTO(existingProduct);
     }
 
     @Transactional
     public void deleteProduct(Long id) {
-        log.warn("Ürün siliniyor. ID: {}", id);
-        if (!productRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Product not found with id: " + id);
-        }
-        productRepository.deleteById(id);
+        log.warn("Ürün siliniyor (Soft Delete). ID: {}", id);
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+        product.setDeleted(true); // Mantıksal silme işlemi uygulandı
     }
 
+    // Controller'ın hata verdiği eksik metodlar:
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return productRepository
-                .findByNameContainingIgnoreCase(name, pageable)
+        return productRepository.findByNameContainingIgnoreCase(name, pageable)
                 .map(this::convertToDTO);
     }
 
     public Page<ProductDTO> getProductsByCategory(Long categoryId, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
-        return productRepository
-                .findByCategoryId(categoryId, pageable)
+        return productRepository.findByCategoryId(categoryId, pageable)
                 .map(this::convertToDTO);
     }
 
-    @Transactional
-    public void updateStock(Long productId, Integer quantity) {
-        log.info("Stok güncelleniyor. ProductId: {}, Azaltılacak miktar: {}", productId, quantity);
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() ->
-                        new ResourceNotFoundException("Product not found with id: " + productId));
-
-        if (product.getStock() < quantity) {
-            log.error("Yetersiz stok! ProductId: {}, Mevcut: {}, İstenen: {}", productId, product.getStock(), quantity);
-            throw new IllegalStateException("Insufficient stock for product ID: " + productId);
-        }
-
-        product.setStock(product.getStock() - quantity);
-    }
-
     private ProductDTO convertToDTO(Product product) {
-        ProductDTO dto = new ProductDTO();
-        dto.setId(product.getId());
-        dto.setName(product.getName());
-        dto.setDescription(product.getDescription());
-        dto.setPrice(product.getPrice());
-        dto.setStock(product.getStock());
-        dto.setImageUrl(product.getImageUrl());
-
-        if (product.getCategory() != null) {
-            dto.setCategoryId(product.getCategory().getId());
-            dto.setCategoryName(product.getCategory().getName()); // Burayı DTO'ya eklemiştik, artık dolduruyoruz.
-        }
-
-        return dto;
+        return ProductDTO.builder()
+                .id(product.getId())
+                .name(product.getName())
+                .description(product.getDescription())
+                .price(product.getPrice())
+                .stock(product.getStock())
+                .imageUrl(product.getImageUrl())
+                .categoryId(product.getCategory() != null ? product.getCategory().getId() : null)
+                .categoryName(product.getCategory() != null ? product.getCategory().getName() : null)
+                .deleted(product.isDeleted())
+                .createdAt(product.getCreatedAt())
+                .updatedAt(product.getUpdatedAt())
+                .build();
     }
 }

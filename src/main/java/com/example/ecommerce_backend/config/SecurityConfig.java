@@ -14,12 +14,21 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-            .csrf(AbstractHttpConfigurer::disable) // Postman/Swagger istekleri için CSRF'i kapat
+            .csrf(AbstractHttpConfigurer::disable) 
             .authorizeHttpRequests(auth -> auth
-                .anyRequest().permitAll() // Tüm isteklere (Login olmadan) izin ver
+                // Swagger ve OpenAPI kaynaklarına her zaman izin ver
+                .requestMatchers(
+                    "/v3/api-docs/**",
+                    "/swagger-ui/**",
+                    "/swagger-ui.html",
+                    "/webjars/**"
+                ).permitAll()
+                // Geri kalan her şeye de izin ver (Geliştirme aşaması için)
+                .anyRequest().permitAll()
             )
-            .formLogin(AbstractHttpConfigurer::disable) // Giriş ekranını devre dışı bırak
-            .httpBasic(AbstractHttpConfigurer::disable); // Basic Auth kutusunu devre dışı bırak
+            // Giriş formunu ve temel kimlik doğrulamasını tamamen kapat
+            .formLogin(AbstractHttpConfigurer::disable)
+            .httpBasic(AbstractHttpConfigurer::disable);
         
         return http.build();
     }
