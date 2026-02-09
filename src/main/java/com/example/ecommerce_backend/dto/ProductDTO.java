@@ -1,6 +1,7 @@
 package com.example.ecommerce_backend.dto;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime; // Import eklendi
 
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -11,10 +12,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-/**
- * Data Transfer Object for Product entity.
- * Veri transferi ve validasyonlar için optimize edilmiştir.
- */
 @Data
 @Builder
 @NoArgsConstructor
@@ -31,16 +28,21 @@ public class ProductDTO {
 
     @NotNull(message = "Fiyat boş olamaz")
     @Positive(message = "Fiyat sıfırdan büyük olmalıdır")
-    private BigDecimal price; // Finansal işlemler için Double yerine BigDecimal kullanımı daha güvenlidir.
+    private BigDecimal price;
 
     private String imageUrl;
 
     @NotNull(message = "Kategori ID boş olamaz")
     private Long categoryId;
 
-    private String categoryName; // Frontend tarafında kategori adını göstermek için eklendi.
+    private String categoryName;
     
     @NotNull(message = "Stok bilgisi boş olamaz")
     @Min(value = 0, message = "Stok miktarı negatif olamaz")
     private Integer stock;
+
+    // --- Son Dokunuşlar: Yeni alanlar eklendi ---
+    private boolean deleted; 
+    private LocalDateTime createdAt;
+    private LocalDateTime updatedAt;
 }
