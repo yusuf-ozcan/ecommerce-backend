@@ -16,17 +16,17 @@ public class SecurityConfig {
         http
             .csrf(AbstractHttpConfigurer::disable) 
             .authorizeHttpRequests(auth -> auth
-                // Swagger ve OpenAPI kaynaklarına her zaman izin ver
+                // Swagger ve OpenAPI kaynaklarına erişim izni
                 .requestMatchers(
                     "/v3/api-docs/**",
+                    "/v3/api-docs.yaml",
                     "/swagger-ui/**",
                     "/swagger-ui.html",
                     "/webjars/**"
                 ).permitAll()
-                // Geri kalan her şeye de izin ver (Geliştirme aşaması için)
+                // Geliştirme sürecinde tüm endpointleri açık tut
                 .anyRequest().permitAll()
             )
-            // Giriş formunu ve temel kimlik doğrulamasını tamamen kapat
             .formLogin(AbstractHttpConfigurer::disable)
             .httpBasic(AbstractHttpConfigurer::disable);
         
