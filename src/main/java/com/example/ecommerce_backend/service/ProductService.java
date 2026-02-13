@@ -66,10 +66,10 @@ public class ProductService {
     @Transactional
     public ProductDTO updateProduct(Long id, ProductDTO productDTO) {
         Product existingProduct = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
 
         Category category = categoryRepository.findById(productDTO.getCategoryId())
-                .orElseThrow(() -> new ResourceNotFoundException("Category not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Category not found with id: " + productDTO.getCategoryId()));
 
         existingProduct.setName(productDTO.getName());
         existingProduct.setDescription(productDTO.getDescription());
@@ -79,6 +79,7 @@ public class ProductService {
         existingProduct.setCategory(category);
         existingProduct.setDeleted(productDTO.isDeleted());
 
+        // @Transactional sayesinde save demeye gerek yok ama netlik için eklenebilir
         return convertToDTO(existingProduct);
     }
 
@@ -86,11 +87,10 @@ public class ProductService {
     public void deleteProduct(Long id) {
         log.warn("Ürün siliniyor (Soft Delete). ID: {}", id);
         Product product = productRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Product not found"));
-        product.setDeleted(true); // Mantıksal silme işlemi uygulandı
+                .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
+        product.setDeleted(true); 
     }
 
-    // Controller'ın hata verdiği eksik metodlar:
     public Page<ProductDTO> searchProductsByName(String name, int page, int size) {
         Pageable pageable = PageRequest.of(page, size);
         return productRepository.findByNameContainingIgnoreCase(name, pageable)
